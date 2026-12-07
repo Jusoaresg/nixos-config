@@ -9,10 +9,18 @@
 }:
 
 let
-  androidSdk = pkgs.androidenv.androidPkgs.androidsdk;
+  androidComposition = pkgs.androidenv.composeAndroidPackages {
+    cmdLineToolsVersion = "20.0";
+    buildToolsVersions = [ "36.0.0" ];
+    platformVersions = [ "36" ];
+    includeEmulator = false;
+    includeSystemImages = false;
+    includeSources = false;
+    includeNDK = false;
+  };
+  androidSdk = androidComposition.androidsdk;
 in
 {
-  nixpkgs.config.allowUnfree = true;
   nixpkgs.config.android_sdk.accept_license = true;
 
   systemd.tmpfiles.rules = [
@@ -34,7 +42,6 @@ in
     fzf
     ripgrep
     wakatime-cli
-    tmux
     wl-clipboard
     btop
     file
@@ -65,8 +72,7 @@ in
 
     # Android
     android-tools
-    androidenv.androidPkgs.androidsdk
-    androidenv.androidPkgs.ndk-bundle
+    androidSdk
     jdk17
 
     # KVM
@@ -133,6 +139,7 @@ in
     unstable.antigravity-cli
     unstable.repomix
     unstable.codex
+    unstable.claude-code
     orca-ide
 
     # Github
@@ -180,12 +187,6 @@ in
       enable = true;
       plugins = [ "git" ];
     };
-
-    interactiveShellInit = ''
-      export ANDROID_HOME="/opt/android-sdk"
-      export ANDROID_SDK_ROOT="/opt/android-sdk"
-      export AndroidSdkDirectory="/opt/android-sdk"
-    '';
   };
 
   programs.starship = {

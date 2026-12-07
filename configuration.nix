@@ -7,11 +7,14 @@
     ./packages.nix
     ./antigravity-profiles.nix
     ./shellApplications.nix
+    ./keepassxc.nix
   ];
 
   # Bootloader.
   boot.loader.systemd-boot.enable = true;
+  boot.loader.systemd-boot.configurationLimit = 15;
   boot.loader.efi.canTouchEfiVariables = true;
+  boot.tmp.cleanOnBoot = true;
 
   hardware = {
     graphics = {
@@ -35,30 +38,39 @@
   # networking.proxy.noProxy = "127.0.0.1,localhost,internal.domain";
 
   # Enable networking
-  networking.networkmanager.enable = true;
-  networking.firewall.allowedTCPPorts = [
-    25565
-    4242
-    4568
-    5000
-    5173
-    6768
-    8000
-    8080
-    8081
-    8181
-    8889
-    8989
-    51000
-  ];
-  networking.firewall.allowedUDPPorts = [
-    25565
-    4242
-    5000
-    5173
-    6768
-    8189
-  ];
+  networking.networkmanager = {
+    enable = true;
+  };
+
+  networking.nftables.enable = true;
+  networking.firewall = {
+    enable = true;
+    allowedTCPPorts = [
+      25565
+      4242
+      4568
+      5000
+      5173
+      6768
+      8000
+      8080
+      8081
+      8181
+      8889
+      8989
+      8384
+      51000
+    ];
+    allowedUDPPorts = [
+      25565
+      4242
+      5000
+      5173
+      6768
+      8189
+      8384
+    ];
+  };
 
   # Virtualisation
   virtualisation.docker = {
@@ -66,6 +78,7 @@
   };
 
   nix.settings = {
+    auto-optimise-store = true;
     trusted-users = [
       "root"
       "juliano"
@@ -76,21 +89,23 @@
     ];
   };
 
+  nix.gc = {
+    automatic = true;
+    dates = "weekly";
+    options = "--delete-older-than 14d";
+  };
+
+  services.journald.extraConfig = ''
+    SystemMaxUse=500M
+  '';
+
+  systemd.coredump.settings.Coredump = {
+    MaxUse = "500M";
+  };
+
   # Set your time zone.
   time.timeZone = "America/Sao_Paulo";
   services.chrony.enable = true;
-
-  services.flatpak.enable = true;
-  services.flatpak.remotes = [
-    {
-      name = "flathub";
-      location = "https://dl.flathub.org/repo/flathub.flatpakrepo";
-    }
-  ];
-  services.flatpak.packages = [ ];
-
-  # Screen reader ( for testing )
-  services.orca.enable = true;
 
   # Select internationalisation properties.
   i18n.defaultLocale = "en_US.UTF-8";
@@ -136,6 +151,7 @@
       "docker"
       "video"
       "input"
+      "kvm"
     ];
     packages = with pkgs; [ ];
   };
@@ -213,6 +229,12 @@
     DOTNET_ROOT_X64 = "${pkgs.dotnetCorePackages.sdk_10_0}/share/dotnet";
   };
 
+  services.jellyfin = {
+    enable = true;
+    openFirewall = true;
+    user = "juliano";
+  };
+
   services.pipewire = {
     enable = true;
     alsa.enable = true;
@@ -238,6 +260,11 @@
   services.openssh.enable = true;
   programs.ssh.startAgent = true;
 
+  # Keyring (Secret Service)
+  services.gnome.gnome-keyring.enable = true;
+  services.gnome.gcr-ssh-agent.enable = false;
+  security.pam.services.login.enableGnomeKeyring = true;
+
   # Vial
   services.udev = {
     packages = with pkgs; [
@@ -249,9 +276,9 @@
   };
 
   systemd.tmpfiles.rules = [
-    "d /tmp/agents       0700 juliano users - -"
-    "d /tmp/agents/codex 0700 juliano users - -"
-    "d /tmp/agents/gemini 0700 juliano users - -"
+    "d /tmp/agents        0700 juliano users 7d -"
+    "d /tmp/agents/codex  0700 juliano users 7d -"
+    "d /tmp/agents/gemini 0700 juliano users 7d -"
   ];
 
   system.stateVersion = "26.05"; # Did you read the comment?

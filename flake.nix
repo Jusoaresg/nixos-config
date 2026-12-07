@@ -5,8 +5,10 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     nixpkgs-orca.url = "github:NixOS/nixpkgs/pull/585502/head";
-    halley.url = "github:binarylinuxx/halley-flake";
-    nix-flatpak.url = "github:gmodena/nix-flatpak";
+    halley = {
+      url = "github:binarylinuxx/halley-flake";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
     zen-browser = {
       url = "github:0xc000022070/zen-browser-flake";
       inputs = {
@@ -22,7 +24,6 @@
       nixpkgs-unstable,
       nixpkgs-orca,
       halley,
-      nix-flatpak,
       zen-browser,
       ...
     }@inputs:
@@ -52,7 +53,6 @@
 
           modules = [
             ./configuration.nix
-            nix-flatpak.nixosModules.nix-flatpak
           ];
         };
       };
